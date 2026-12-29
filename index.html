@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>FLUENT AI</title>
+<meta name="claude:search" content="FLUENT AI is an English learning app for Hindi speakers. Practise conversation with AI, translate Hindi to English, correct grammar, learn daily words, practise speaking and track goals. A clean blue and marigold dashboard.">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;700&family=Hind:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f3f5fb;--card:#fff;--ink:#14213d;--mute:#5b6784;--line:#dfe3f0;--pri:#3046c5;--on:#fff;--sun:#f5a623;color-scheme:light;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0e1428;--card:#172039;--ink:#eef1fb;--mute:#a3aecb;--line:#2b375a;--pri:#8c9dff;--on:#0e1428;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#0e1428;--card:#172039;--ink:#eef1fb;--mute:#a3aecb;--line:#2b375a;--pri:#8c9dff;--on:#0e1428;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Hind,system-ui,sans-serif}
+h1,h2,h3{font-family:Sora,system-ui,sans-serif;line-height:1.25;margin:0 0 10px}h1{font-size:1.6rem}h2{font-size:1.05rem}
+.app{display:flex;max-width:1100px;margin:auto}
+nav{width:200px;padding:20px 12px;display:flex;flex-direction:column;gap:4px;flex:none}
+nav b{font:700 1.2rem Sora,sans-serif;color:var(--pri);padding:0 12px 14px}
+nav button{background:none;color:var(--mute);text-align:left}nav button.on{background:var(--pri);color:var(--on)}
+main{flex:1;min-width:0;padding:20px}
+button,select,textarea,input{font:500 1rem Hind,system-ui,sans-serif;border-radius:10px;border:1px solid var(--line);padding:9px 14px;background:var(--card);color:var(--ink)}
+button{cursor:pointer;border-color:transparent}button.p{background:var(--pri);color:var(--on)}button.s{border-color:var(--line)}button:disabled{opacity:.5}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+textarea{width:100%;min-height:90px;resize:vertical}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:14px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}.grid .card{margin:0}
+.hero{background:#1d2b6b;color:#fff;display:flex;gap:20px;align-items:center;flex-wrap:wrap;border:0}
+.ring{width:120px;height:120px;border-radius:50%;display:grid;place-items:center;flex:none}
+.ring span{width:94px;height:94px;border-radius:50%;background:#1d2b6b;display:grid;place-items:center;font:700 1.4rem Sora,sans-serif}
+.big{font:700 2rem Sora,sans-serif}.mute{color:var(--mute)}
+.log{height:46vh;overflow:auto;display:flex;flex-direction:column;gap:8px}
+.msg{padding:9px 13px;border-radius:14px;max-width:85%;white-space:pre-wrap;background:var(--bg)}.me{align-self:flex-end;background:var(--pri);color:var(--on)}
+.fix{border-top:1px solid var(--line);margin-top:6px;padding-top:6px}.msg button{font-size:.85rem;padding:3px 10px;margin-top:6px}
+.out{white-space:pre-wrap;margin-top:12px}
+.bars{display:flex;gap:8px;align-items:flex-end;height:130px}.bars div{flex:1;text-align:center;font-size:.8rem}.bars i{display:block;background:var(--sun);border-radius:6px 6px 0 0;min-height:3px}
+@media(max-width:700px){.app{display:block}nav{position:fixed;bottom:0;left:0;right:0;width:auto;flex-direction:row;overflow-x:auto;background:var(--card);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px));z-index:5}nav b{display:none}nav button{flex:none}main{padding:14px 14px 80px}}
+</style>
+</head>
+<body>
+<div class="app"><nav id="nav"></nav><main id="main"></main></div>
+<script>
+// Self-hosted: the existing AI features use this server instead of Claude.
+window.claude={use:async n=>n!=='sample'?null:async(input,o)=>{let pw='';try{pw=localStorage.getItem('pw')||''}catch(e){}
+ const r=await fetch('/ask',{method:'POST',headers:{'Content-Type':'application/json','x-app-password':pw},body:JSON.stringify({input})});
+ if(!r.ok){if(r.status==401)alert('Enter the app password on the Call tab.');throw{code:r.status==429?'rate_limited':'error'}}
+ const{text}=await r.json();o?.onText?.({text});return{text}}};
+</script>
+<script>
+const $=s=>document.querySelector(s);
+const LV=['Beginner','Intermediate','Advanced'];
+let S={level:0,goal:5,days:{},learned:[],counts:{}};
+try{Object.assign(S,JSON.parse(localStorage.getItem('fluent')))}catch(e){}
+const save=()=>{try{localStorage.setItem('fluent',JSON.stringify(S))}catch(e){}};
+const key=(d=new Date())=>d.toLocaleDateString('en-CA');
+function done(type){S.days[key()]=(S.days[key()]||0)+1;S.counts[type]=(S.counts[type]||0)+1;save()}
+function streak(){let d=new Date(),n=0;if(!S.days[key(d)])d.setDate(d.getDate()-1);while(S.days[key(d)]){n++;d.setDate(d.getDate()-1)}return n}
+function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
+
+let sample=null,ready=false;
+(async()=>{try{sample=window.claude?await window.claude.use('sample'):null}catch(e){}ready=true})();
+async function ask(input,onText){
+ if(!sample)throw Error(ready?'AI is not available in this view. Open the published page while signed in to Claude.':'AI is still connecting. Try again in a moment.');
+ try{return(await sample(input,{cache:false,onText:o=>onText(o.text)})).text}
+ catch(e){throw Error(e.code==='rate_limited'?'Too many requests. Wait a minute and try again.':e.code==='not_granted'?'AI permission was not given, so this feature is off.':'The AI could not answer. Please try again.')}
+}
+async function run(btn,input,out,type){
+ btn.disabled=true;out.textContent='Thinking…';
+ try{out.textContent=await ask(input,t=>out.textContent=t);done(type);return true}
+ catch(e){out.textContent=e.message;return false}
+ finally{btn.disabled=false}
+}
+function say(t){if(!window.speechSynthesis)return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);const v=speechSynthesis.getVoices().find(v=>v.name==S.voice);if(v)u.voice=v;u.lang=v?v.lang:'en-IN';u.rate=rate();speechSynthesis.speak(u)}
+
+const W=[
+['happy|खुश|I am happy today.','water|पानी|Please give me water.','friend|दोस्त|He is my best friend.','early|जल्दी|I wake up early.','help|मदद|Can you help me?','buy|खरीदना|I want to buy a book.','clean|साफ़|My room is clean.','answer|जवाब|I know the answer.'],
+['improve|सुधारना|I want to improve my English.','confident|आत्मविश्वासी|She feels confident.','schedule|समय-सारणी|My schedule is busy.','recommend|सुझाव देना|Can you recommend a film?','opportunity|अवसर|This is a great opportunity.','avoid|बचना|Avoid making noise.','require|ज़रूरत होना|The job requires patience.','decision|फ़ैसला|It was a hard decision.'],
+['meticulous|बहुत बारीकी से काम करने वाला|She keeps meticulous records.','resilient|मुश्किलों से उबरने वाला|Children are often resilient.','ambiguous|अस्पष्ट|His reply was ambiguous.','leverage|लाभ उठाना|We can leverage our experience.','pragmatic|व्यावहारिक|Take a pragmatic approach.','mitigate|असर कम करना|Trees mitigate the heat.','eloquent|वाक्पटु|He gave an eloquent speech.','scrutinise|गहराई से जाँचना|Auditors scrutinise the accounts.']];
+const P=[['My name is Ravi.','I like to drink tea.','Where is the bus stop?'],['I have been learning English for six months.','Could you please repeat that?','I would like to book a table for two.'],['Had I known about the delay, I would have left later.','The proposal deserves a thorough and honest review.','Although it was challenging, the experience was rewarding.']];
+S.chats=S.chats||[[],[],[]];let phrase=0,rec=null;
+const rate=()=>S.rate||(S.level?1:.8);
+function halt(){if(rec){const r=rec;rec=null;r.abort();const a=$('#start'),b=$('#stop');if(a)a.disabled=false;if(b)b.disabled=true;if($('#st'))$('#st').textContent=''}window.speechSynthesis&&speechSynthesis.cancel()}
+function unlock(){window.speechSynthesis&&speechSynthesis.speak(new SpeechSynthesisUtterance(''))}
+
+const V={
+Home(m){
+ const n=S.days[key()]||0,pc=Math.min(100,n/S.goal*100);
+ m.innerHTML=`<h1>नमस्ते! Ready to practise?</h1><div class="card hero"><div class="ring" style="background:conic-gradient(#f5a623 ${pc}%,#ffffff30 0)"><span>${n}/${S.goal}</span></div><div><h2>${n>=S.goal?'Today’s goal is complete':'Today’s learning goal'}</h2><div>${streak()} day streak</div><div class="row"><label for="goal">Activities per day</label><select id="goal">${[3,5,10,15].map(g=>`<option ${g==S.goal?'selected':''}>${g}</option>`).join('')}</select></div></div></div><div class="card"><h2>Your level</h2><div class="row" id="lv"></div></div><div class="grid" id="go"></div>`;
+ $('#goal').onchange=e=>{S.goal=+e.target.value;save();show('Home')};
+ LV.forEach((l,i)=>{const b=el('button',i==S.level?'p':'s',l);b.onclick=()=>{S.level=i;phrase=0;save();show('Home')};$('#lv').append(b)});
+ [['Call','Talk live with your tutor'],['Chat','Talk with your AI tutor'],['Translate','Turn Hindi into English'],['Grammar','Fix mistakes, explained in Hindi'],['Words','Learn today’s vocabulary'],['Speak','Practise your pronunciation']].forEach(([v,t])=>{const c=el('div','card');c.append(el('h2','',t));const b=el('button','p','Open '+v);b.onclick=()=>show(v);c.append(b);$('#go').append(c)})
+},
+Call:m=>callView(m),
+Chat(m){
+ m.innerHTML=`<h1>AI Tutor</h1><p class="mute">${LV[S.level]} level. Speak or type in English or Hindi.</p><div class="card"><div class="log" id="log" aria-live="polite"></div><div class="out mute" id="st" role="status"></div><div class="row"><select id="lang" aria-label="Language you will speak"><option value="en-IN">I’ll speak English</option><option value="hi-IN">मैं हिंदी बोलूँगा</option></select><button class="p" id="start">🎤 Start speaking</button><button class="s" id="stop" disabled>Stop speaking</button></div><div class="row"><input id="in" aria-label="Your message" placeholder="Or type here" style="flex:1;min-width:150px"><button class="p" id="send">Send</button></div></div><div class="card"><h2>Voice settings</h2><div class="row"><label for="voice">Voice</label><select id="voice" style="max-width:100%"></select></div><div class="row"><label for="rate">Speed <span id="rv"></span></label><input id="rate" type="range" min="0.6" max="1.4" step="0.1"></div><div class="row"><button class="s" id="test">Test voice</button><button class="s" id="clr">New chat</button></div></div>`;
+ const h=S.chats[S.level],log=$('#log'),st=$('#st'),start=$('#start'),stop=$('#stop'),send=$('#send');
+ const paint=(d,r,t)=>{d.textContent='';const[en,hi]=t.split('###');d.append(el('div','',(r=='user'?'You: ':'Tutor: ')+en.trim()));
+  if(r!='user'){if(hi&&hi.trim())d.append(el('div','fix',hi.trim()));const b=el('button','s','🔊 Listen');b.onclick=()=>{halt();say(en)};d.append(b)}log.scrollTop=1e9};
+ const add=(r,t)=>{const d=el('div','msg'+(r=='user'?' me':''));log.append(d);paint(d,r,t);return d};
+ add('assistant','Hello! Tell me about your day.');h.forEach(x=>add(x.role,x.content));
+ let busy=false;
+ const go=async()=>{const t=$('#in').value.trim();if(!t||busy)return;busy=true;start.disabled=send.disabled=true;$('#in').value='';st.textContent='Tutor is thinking…';
+  const mine=add('user',t),out=add('assistant','…');
+  const msgs=[...h.slice(-10),{role:'user',content:t}];
+  msgs[0]={role:'user',content:`You are a friendly English conversation tutor for a ${LV[S.level]} Hindi-speaking learner. The learner may write or speak English, Hindi or Hinglish (voice input is transcribed, so ignore punctuation and capitals). Always answer in exactly this form, without markdown: first, a natural spoken English reply of 2-3 short sentences ending with a question. Then a line containing only ###. Then a short note in Hindi (Devanagari): if the English had mistakes, give the corrected sentence and explain why; if the learner used Hindi, give the English way to say it; otherwise praise briefly.\n\nLearner: ${msgs[0].content}`};
+  try{const full=await ask(msgs,x=>paint(out,'assistant',x));paint(out,'assistant',full);h.push({role:'user',content:t},{role:'assistant',content:full});done('Chat');st.textContent='';if(out.isConnected)say(full.split('###')[0])}
+  catch(e){st.textContent=e.message;mine.remove();out.remove();$('#in').value=t}
+  busy=false;start.disabled=send.disabled=false};
+ send.onclick=()=>{halt();unlock();go()};$('#in').onkeydown=e=>{if(e.key=='Enter'&&!e.isComposing)send.click()};
+ const R=window.SpeechRecognition||window.webkitSpeechRecognition;
+ const ERR={'not-allowed':'Microphone access is blocked or unavailable here. Open this page in Chrome or Edge (not inside the Claude app), allow the microphone from the icon beside the address bar, then try again.','service-not-allowed':'This browser does not allow speech recognition here. Try Chrome or Edge.','audio-capture':'No microphone was found. Connect one and check your device settings.','no-speech':'I did not hear anything. Tap Start speaking and try again.','network':'Speech recognition needs an internet connection. Check it and try again.','language-not-supported':'This browser cannot recognise that language. Choose the other one or type.'};
+ if(!R)st.textContent='Voice input is not supported in this browser. Use Chrome or Edge, or type your message.';
+ $('#lang').value=S.lang||'en-IN';$('#lang').onchange=e=>{S.lang=e.target.value;save()};
+ start.onclick=()=>{if(!R){st.textContent='Voice input is not supported here. Please type instead.';return}halt();unlock();
+  let failed=false,heard='';
+  try{const r=new R();rec=r;r.lang=$('#lang').value;r.interimResults=true;
+   r.onresult=e=>{heard=[...e.results].map(x=>x[0].transcript).join('');$('#in').value=heard};
+   r.onerror=e=>{failed=true;if(e.error!='aborted')st.textContent=ERR[e.error]||'Voice input failed. Try again or type.'};
+   r.onend=()=>{if(rec!==r)return;rec=null;start.disabled=busy;stop.disabled=true;if(!failed){if(heard){st.textContent='';go()}else st.textContent=ERR['no-speech']}};
+   r.start();start.disabled=true;stop.disabled=false;st.textContent='Listening… tap Stop speaking when you finish.'}
+  catch(x){rec=null;st.textContent='The microphone could not start. Try again or type.'}};
+ stop.onclick=()=>rec&&rec.stop();
+ const vs=$('#voice'),fill=()=>{const list=window.speechSynthesis?speechSynthesis.getVoices().filter(v=>v.lang.startsWith('en')):[];vs.textContent='';vs.append(new Option('Device default',''));list.forEach(v=>vs.append(new Option(`${v.name} (${v.lang})`,v.name)));vs.value=list.some(v=>v.name==S.voice)?S.voice:''};
+ fill();if(window.speechSynthesis)speechSynthesis.onvoiceschanged=()=>vs.isConnected&&fill();else st.textContent='This browser cannot read replies aloud. Text chat still works.';
+ vs.onchange=()=>{S.voice=vs.value;save()};
+ const rt=$('#rate'),lab=()=>$('#rv').textContent=(+rt.value).toFixed(1)+'×';rt.value=rate();lab();rt.oninput=()=>{S.rate=+rt.value;save();lab()};
+ $('#test').onclick=()=>{halt();say('Hello! I am your English tutor. Shall we practise?')};
+ $('#clr').onclick=()=>{halt();h.length=0;save();show('Chat')}
+},
+Translate(m){tool(m,'Hindi to English','यहाँ हिंदी या Hinglish में लिखें','Translate','Translate',t=>`Translate this Hindi or Hinglish into natural English for a ${LV[S.level]} learner. Give the translation first, then one short usage tip in Hindi. No markdown.\n\n${t}`)},
+Grammar(m){tool(m,'Grammar correction','Example: He go to school yesterday.','Check grammar','Grammar',t=>`Correct the English grammar below for a ${LV[S.level]} learner. Show "Correct sentence:" then explain each mistake simply in Hindi (Devanagari). If it is already correct, say so in Hindi. No markdown.\n\n${t}`)},
+Words(m){
+ m.innerHTML=`<h1>Today’s words</h1><p class="mute">${LV[S.level]} level. A new set each day.</p><div class="grid" id="ws"></div>`;
+ const start=Math.floor((Date.now()-new Date().getTimezoneOffset()*6e4)/864e5)*4%8;
+ W[S.level].slice(start,start+4).forEach(s=>{const[w,hi,ex]=s.split('|'),c=el('div','card');c.append(el('h2','',w),el('div','',hi),el('p','mute',ex));
+  const r=el('div','row'),a=el('button','s','Listen'),b=el('button','p',S.learned.includes(w)?'Learned':'Mark as learned');a.onclick=()=>say(w+'. '+ex);b.disabled=S.learned.includes(w);b.onclick=()=>{S.learned.push(w);done('Words');b.textContent='Learned';b.disabled=true};r.append(a,b);c.append(r);$('#ws').append(c)})
+},
+Speak(m){
+ const p=P[S.level][phrase%3];
+ m.innerHTML=`<h1>Speaking practice</h1><div class="card"><p class="mute">Say this sentence</p><h2 id="p"></h2><div class="row"><button class="s" id="hear">Listen</button><button class="s" id="next">Next sentence</button></div></div><div class="card"><textarea id="said" aria-label="What you said" placeholder="Use the microphone, or type the sentence here"></textarea><div class="row"><button class="p" id="mic">Start microphone</button><button class="p" id="chk">Check my answer</button><button class="s" id="fb">Get AI feedback</button></div><div class="out" id="out" aria-live="polite"></div></div>`;
+ $('#p').textContent=p;$('#hear').onclick=()=>say(p);$('#next').onclick=()=>{phrase++;show('Speak')};
+ const out=$('#out'),words=t=>t.toLowerCase().replace(/[^a-z' ]/g,' ').split(/\s+/).filter(Boolean);
+ $('#chk').onclick=()=>{const got=words($('#said').value);if(!got.length){out.textContent='Speak or type the sentence first.';return}
+  const want=words(p),miss=[],pool=[...got];want.forEach(w=>{const i=pool.indexOf(w);i<0?miss.push(w):pool.splice(i,1)});
+  const score=Math.round((want.length-miss.length)/Math.max(want.length,got.length)*100);out.textContent=`Word match: ${score}%. `+(miss.length?'Practise: '+miss.join(', '):score==100?'बहुत बढ़िया!':'You added extra words.');if(score>=60)done('Speak')};
+ $('#fb').onclick=e=>{const t=$('#said').value.trim();if(!t){out.textContent='Speak or type something first.';return}run(e.target,`A Hindi-speaking ${LV[S.level]} learner practised the sentence "${p}" and the transcript or typed text is "${t}". You only see text, so do not judge accent. Give brief feedback in Hindi and one improved English example. No markdown.`,out,'Speak')};
+ const R=window.SpeechRecognition||window.webkitSpeechRecognition,fail='The microphone is not available here. Type instead, or use your keyboard’s voice typing.';
+ let rec;$('#mic').onclick=e=>{const b=e.target;if(rec){rec.stop();return}if(!R){out.textContent=fail;return}
+  try{rec=new R();rec.lang='en-IN';rec.onresult=ev=>$('#said').value=ev.results[0][0].transcript;rec.onerror=()=>out.textContent=fail;rec.onend=()=>{rec=null;b.textContent='Start microphone'};rec.start();b.textContent='Stop microphone';out.textContent='Listening…'}catch(x){rec=null;out.textContent=fail}}
+},
+Progress(m){
+ const days=[...Array(7)].map((_,i)=>{const d=new Date();d.setDate(d.getDate()-6+i);return[d.toLocaleDateString('en',{weekday:'short'}),S.days[key(d)]||0]}),max=Math.max(S.goal,...days.map(d=>d[1]));
+ m.innerHTML=`<h1>Your progress</h1><div class="card"><h2>Last 7 days</h2><div class="bars">${days.map(([d,n])=>`<div>${n}<i style="height:${n/max*90}px"></i>${d}</div>`).join('')}</div></div><div class="grid">${[['Day streak',streak()],['Words learned',S.learned.length],['Chat replies',S.counts.Chat||0],['Translations',S.counts.Translate||0],['Grammar checks',S.counts.Grammar||0],['Speaking tries',S.counts.Speak||0]].map(([a,b])=>`<div class="card"><div class="big">${+b||0}</div>${a}</div>`).join('')}</div>`
+}
+};
+function tool(m,title,hint,label,type,prompt){
+ m.innerHTML=`<h1>${title}</h1><div class="card"><textarea id="in" aria-label="${title}" placeholder="${hint}"></textarea><div class="row"><button class="p" id="go">${label}</button></div><div class="out" id="out" aria-live="polite"></div></div>`;
+ $('#go').onclick=e=>{const t=$('#in').value.trim();if(!t){$('#out').textContent='Write a sentence first.';return}run(e.target,prompt(t),$('#out'),type)}
+}
+function show(v){
+ if(v!='Call'&&live)endCall('Call ended because you left the Call tab.');
+ halt();try{sessionStorage.setItem('view',v)}catch(e){}
+ $('#nav').innerHTML='<b>FLUENT AI</b>';
+ Object.keys(V).forEach(k=>{const b=el('button',k==v?'on':'',k);b.onclick=()=>show(k);$('#nav').append(b)});
+ const m=el('main');m.id='main';$('#main').replaceWith(m);V[v](m);scrollTo(0,0)
+}
+let live=null,callBox=null;const hist=[];
+function callView(m){
+ if(!callBox){callBox=el('div');callBox.innerHTML=`<h1>Live voice call</h1><div class="card"><div id="cs" class="mute" role="status">Press Start Call, then just talk. You can interrupt at any time. Headphones work best.</div><div class="row"><button class="p" id="cstart">Start Call</button><button class="s" id="cmute" disabled>Mute</button><button class="s" id="cend" disabled>End Call</button></div><div class="log" id="clog" aria-live="polite" style="margin-top:12px"></div></div><div class="card"><h2>Call settings</h2><div class="row"><label>Voice <select id="cvoice">${['marin','cedar','alloy','ash','ballad','coral','echo','sage','shimmer','verse'].map(v=>`<option>${v}</option>`).join('')}</select></label><label>Speed <span id="csv"></span> <input type="range" id="cspeed" min="0.7" max="1.3" step="0.1"></label><input type="password" id="cpw" placeholder="App password, if set" aria-label="App password"></div></div><audio id="caudio" autoplay></audio>`}
+ m.append(callBox);
+ $('#cvoice').value=S.cvoice||'marin';$('#cvoice').onchange=e=>{S.cvoice=e.target.value;save()};
+ const sp=$('#cspeed'),lab=()=>$('#csv').textContent=sp.value+'×';sp.value=S.cspeed||1;lab();
+ sp.oninput=()=>{S.cspeed=+sp.value;save();lab();tx({type:'session.update',session:{type:'realtime',audio:{output:{speed:S.cspeed}}}})};
+ $('#cpw').value=store('pw');$('#cpw').onchange=e=>{try{localStorage.setItem('pw',e.target.value)}catch(x){}};
+ $('#cstart').onclick=startCall;$('#cend').onclick=()=>endCall('Call ended.');
+ $('#cmute').onclick=()=>{live.muted=!live.muted;live.stream.getTracks()[0].enabled=!live.muted;$('#cmute').textContent=live.muted?'Unmute':'Mute';say2(live.muted?'Muted.':'Live. Just speak.')};
+}
+function store(k){try{return localStorage.getItem(k)||''}catch(e){return''}}
+const say2=t=>{const e=callBox.querySelector('#cs');e.textContent=t};
+function tx(o){if(live?.dc?.readyState=='open')live.dc.send(JSON.stringify(o))}
+function line(cls,t){const d=el('div','msg '+cls,t),l=callBox.querySelector('#clog');l.append(d);l.scrollTop=1e9;return d}
+function buttons(on){callBox.querySelector('#cstart').disabled=on;callBox.querySelector('#cvoice').disabled=on;callBox.querySelector('#cend').disabled=!on;const m=callBox.querySelector('#cmute');if(!on){m.disabled=true;m.textContent='Mute'}}
+function closePeer(c){clearTimeout(c.timer);clearTimeout(c.grace);clearTimeout(c.stable);const p=c.pc;c.pc=c.dc=null;p?.close()}
+function endCall(msg){if(!live)return;const c=live;live=null;clearTimeout(c.retry);closePeer(c);c.stream?.getTracks().forEach(t=>t.stop());callBox.querySelector('#caudio').srcObject=null;buttons(false);say2(msg)}
+function retry(c,why){if(live!==c)return;closePeer(c);callBox.querySelector('#cmute').disabled=true;
+ if(++c.tries>3)return endCall(why+' Could not reconnect. Check your internet and press Start Call.');
+ say2(`${why} Reconnecting (${c.tries} of 3)…`);c.retry=setTimeout(()=>connect(c),1000*2**c.tries)}
+async function startCall(){
+ if(live)return;if(!navigator.mediaDevices||!window.RTCPeerConnection)return say2('Live calls need a current browser on https or http://localhost.');
+ const c=live={tries:0};buttons(true);say2('Allow the microphone to start…');
+ try{c.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}})}
+ catch(e){if(live===c)endCall({NotAllowedError:'Microphone permission was denied. Allow it from the icon beside the address bar, then press Start Call.',NotFoundError:'No microphone was found. Connect one and try again.',NotReadableError:'Another app is using the microphone. Close it and try again.'}[e.name]||'The microphone could not open. '+e.message);return}
+ if(live!==c)return c.stream.getTracks().forEach(t=>t.stop());
+ c.stream.getTracks()[0].onended=()=>{if(live===c)endCall('The microphone disconnected.')};
+ connect(c);
+}
+async function connect(c){
+ if(live!==c)return;say2('Connecting…');const mine={},ai={},notes={};
+ try{const pc=c.pc=new RTCPeerConnection(),cur=()=>live===c&&c.pc===pc;
+  c.timer=setTimeout(()=>cur()&&retry(c,'Connection timed out.'),20000);
+  pc.ontrack=e=>callBox.querySelector('#caudio').srcObject=e.streams[0];
+  pc.onconnectionstatechange=()=>{if(!cur())return;const s=pc.connectionState;clearTimeout(c.grace);
+   if(s=='failed')retry(c,'Connection lost.');if(s=='disconnected'){say2('Connection unstable…');c.grace=setTimeout(()=>cur()&&retry(c,'Connection lost.'),5000)}if(s=='connected'&&c.dc?.readyState=='open')say2('Live. Just speak.')};
+  pc.addTrack(c.stream.getTracks()[0],c.stream);
+  const dc=c.dc=pc.createDataChannel('oai-events');
+  dc.onopen=()=>{if(!cur())return;clearTimeout(c.timer);c.stable=setTimeout(()=>c.tries=0,30000);callBox.querySelector('#cmute').disabled=false;say2(c.muted?'Muted.':'Live. Just speak.');
+   hist.slice(-10).forEach(h=>h.text&&tx({type:'conversation.item.create',item:{type:'message',role:h.role,content:[{type:h.role=='user'?'input_text':'output_text',text:h.text}]}}));
+   if(!c.greeted){c.greeted=true;tx({type:'response.create'})}};
+  dc.onclose=()=>{if(cur())retry(c,'The call dropped.')};
+  dc.onmessage=m=>{if(!cur())return;const e=JSON.parse(m.data),t=e.type;
+   if(t=='input_audio_buffer.speech_started')say2('Listening…');
+   if(t=='input_audio_buffer.speech_stopped')say2('Live. Just speak.');
+   if(t=='input_audio_buffer.committed'){const h={role:'user',text:''};hist.push(h);mine[e.item_id]={d:line('me','…'),h}}
+   if(t=='conversation.item.input_audio_transcription.completed'&&mine[e.item_id]){const{d,h}=mine[e.item_id],said=e.transcript.trim();if(!said)return d.remove();d.textContent=h.text=said;
+    notes[e.item_id]=line('fix','जाँच हो रही है…');d.after(notes[e.item_id]);
+    tx({type:'response.create',response:{conversation:'none',output_modalities:['text'],metadata:{note:e.item_id},instructions:'Check this Hindi speaker’s spoken English. Reply in short simple Hindi (Devanagari): give the correct sentence and why; if they spoke Hindi give the English; if correct, praise briefly. Ignore punctuation. No markdown.',input:[{type:'message',role:'user',content:[{type:'input_text',text:said}]}]}});done('Speak')}
+   if(t=='conversation.item.input_audio_transcription.failed'&&mine[e.item_id])mine[e.item_id].d.textContent='(could not transcribe)';
+   if(t=='response.output_audio_transcript.delta'){let a=ai[e.item_id];if(!a){const h={role:'assistant',text:''};hist.push(h);a=ai[e.item_id]={d:line('',''),h}}a.d.textContent=a.h.text+=e.delta;callBox.querySelector('#clog').scrollTop=1e9}
+   if(t=='response.done'){const r=e.response,n=r.metadata?.note;
+    if(n){if(notes[n])notes[n].textContent=(r.output||[]).flatMap(o=>o.content||[]).map(x=>x.text||'').join('')||'नोट नहीं बन पाया।'}
+    else if(r.status=='cancelled')(r.output||[]).forEach(o=>ai[o.id]&&(ai[o.id].d.textContent+=' (interrupted)'));
+    else if(r.status=='failed')say2('The tutor could not reply. Check your API credit and limits.')}
+   if(t=='error')say2('Service message: '+e.error.message)};
+  await pc.setLocalDescription(await pc.createOffer());
+  const res=await fetch(`/session?level=${LV[S.level]}&voice=${S.cvoice||'marin'}&speed=${S.cspeed||1}`,{method:'POST',headers:{'Content-Type':'application/sdp','x-app-password':store('pw')},body:pc.localDescription.sdp,signal:AbortSignal.timeout(18000)});
+  const answer=await res.text();if(!cur())return;
+  if(!res.ok)return res.status<500?endCall(answer):retry(c,answer);
+  await pc.setRemoteDescription({type:'answer',sdp:answer});
+ }catch(e){retry(c,'Could not reach the server.')}
+}
+window.addEventListener('offline',()=>live&&say2('You are offline. Waiting for the connection…'));
+let first='Home';try{first=sessionStorage.getItem('view')||first}catch(e){}
+show(V[first]?first:'Home');
+</script>
+</body>
+</html>
